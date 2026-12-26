@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "generator": {
+    "name": "book-to-skill",
+    "version": "2.2.0"
+  },
+  "generated_on": "2026-12-26",
+  "extraction_mode": "text",
+  "total_sources": 3,
+  "sources": [
+    {
+      "filename": "maozedong-xuanji-5-volumes.pdf",
+      "sha256": "55d65132455d83aa7a723880ddd32255f9190509661b612f920b047121d98f34",
+      "format": "pdf",
+      "extraction_method": "pypdf"
+    },
+    {
+      "filename": "maozedong-xuanji-vol-6-unofficial.pdf",
+      "sha256": "c029fd90a4ab4c45b9fbcabf59d1bf81ff43f5720b849af6e625bfdd7d6ef07c",
+      "format": "pdf",
+      "extraction_method": "pypdf"
+    },
+    {
+      "filename": "maozedong-xuanji-vol-7-unofficial.pdf",
+      "sha256": "17680396c482e077c993307f4f62f4c689d386e2d119651f448ce0545df71fea",
+      "format": "pdf",
+      "extraction_method": "pypdf"
+    }
+  ]
+}

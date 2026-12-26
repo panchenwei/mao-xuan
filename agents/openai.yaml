@@ -1,0 +1,4 @@
+interface:
+  display_name: "毛选研读与实践"
+  short_description: "查篇目、对读七卷，在具体问题中辨明主次、比较方案和检验结果"
+  default_prompt: "请用 $mao-xuan 分析这件事，指出最重要的事实、仍需核实的判断和我能先做的一步。"

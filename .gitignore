@@ -1,0 +1,23 @@
+# Generated files and local workspaces
+.DS_Store
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+.env
+.env.*
+/tmp/
+/output/
+/sources/
+/books/
+/local/
+
+# Keep source books and extracted text out of the repository
+*.[pP][dD][fF]
+*.epub
+毛泽东选集_第*卷.md
+full_text.txt
+metadata.json
+pdf_pages.json
+grounding.json
