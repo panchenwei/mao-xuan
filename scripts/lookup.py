@@ -231,6 +231,47 @@ class Index:
             for n in pages.split("/"):
                 self.at(vol, int(n))
 
+    def questions(self, query):
+        """把日常用语映射到开放的核查问题。匹配不代表陈述为真。"""
+        parts = [s for s in re.split(r"[^\w]+", unicodedata.normalize("NFKC", query)) if s]
+        results = []
+        for row in table("questions"):
+            terms = row["检索短语"].split("、")
+            # 保留原句中紧挨着短语的否定词，避免把“未同意”标成“同意”。
+            hits = list(
+                dict.fromkeys(
+                    m.group()
+                    for part in parts
+                    for t in terms
+                    for m in re.finditer(
+                        r"(?:并未|并非|没有|不再|不|没|未|无)?" + re.escape(t), part
+                    )
+                )
+            )
+            if not hits:
+                continue
+            # 嵌套词只计一次，但保留“先同意，后不同意”的两个片段。
+            unique = [t for t in hits if not any(t != u and t in u for u in hits)]
+            score = (any(t in parts for t in hits), len(unique), max(map(len, hits)))
+            results.append((score, int(row["专题号"]), hits, row["先核哪件事"]))
+        return sorted(results, key=lambda item: item[0], reverse=True)
+
+    def problem(self, query, limit):
+        if not norm(query):
+            raise ValueError("请给出一个问题或几个简短词语。")
+        routes = self.questions(query)
+        if not routes:
+            print("问题表未命中，改查篇名和研读笔记。")
+            return self.search(query, limit)
+        print("以下是可查的方向。词语命中不能判定事实、动机或责任。")
+        for _, key, hits, question in routes[:limit]:
+            row = self.chapters[key]
+            print(f"专题{key:02} {row['题名']} · {label(row)} · chapters/{row['文件']}")
+            print(f"  {'、'.join(hits)} · {question}")
+        if len(routes) > limit:
+            print(f"已显示 {limit}/{len(routes)} 条，可用 --limit 增加。")
+        return True
+
     def search(self, query, limit):
         needle = norm(query)
         if not needle:
@@ -241,22 +282,29 @@ class Index:
             if score:
                 results.append((score, kind, key, data))
 
+        questions = {
+            key: question
+            for _, key, hits, question in self.questions(query)
+            if any(norm(t) == needle for t in hits)
+        }
         for name in (
             "patterns.md",
             "cheatsheet.md",
             "glossary.md",
             "references/cases.md",
+            "references/review.md",
             "references/editions.md",
         ):
             body = (ROOT / name).read_text(encoding="utf-8")
             section = ""
+            shown = set()
             for line_no, line in enumerate(body.splitlines(), 1):
                 if line.startswith("#"):
                     section = line.lstrip("# ")
                 clean = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", line)
-                if needle in norm(clean):
+                if section not in shown and needle in norm(clean):
                     put(50, "guide", name, (line_no, section))
-                    break
+                    shown.add(section)
         for key, row in self.entries.items():
             title = norm(row["题名"])
             if needle in title:
@@ -276,7 +324,9 @@ class Index:
                 if r["专题号"] == row["专题号"] and needle in norm(r["核对词"])
             ]
             tags = [norm(t) for t in row["主题"].split("、")]
-            if needle in tags:
+            if key in questions:
+                score = 97
+            elif needle in tags:
                 score = 96
             elif matches:
                 score = 86
@@ -303,6 +353,8 @@ class Index:
             else:
                 row, hits = data
                 print(f"专题{key:02} {row['题名']} · {label(row)} · chapters/{row['文件']}")
+                if key in questions:
+                    print("  研读问题 · " + questions[key])
                 if hits:
                     print("  " + "　".join(h["PDF页"] + " " + h["核对词"] for h in hits))
         if len(results) > limit:
@@ -314,6 +366,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("query", nargs="?", help="篇名或单个关键词，可加书名号")
+    group.add_argument("--problem", help="从日常说法中提取线索，查相关专题与核查问题")
     group.add_argument("--chapter", type=int, help="专题号，如 08")
     group.add_argument("--entry", type=int, help="目录号，如 653")
     group.add_argument("--method", help="条目组和条号，如 60:23")
@@ -341,6 +394,8 @@ def main():
         index = Index()
         if args.query is not None:
             return 0 if index.search(args.query, args.limit) else 1
+        if args.problem is not None:
+            return 0 if index.problem(args.problem, args.limit) else 1
         if args.chapter is not None:
             index.chapter(args.chapter)
         elif args.entry is not None:

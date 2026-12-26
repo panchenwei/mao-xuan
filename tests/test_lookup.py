@@ -40,6 +40,44 @@ class LookupTest(unittest.TestCase):
         self.assertIn("018 矛盾论", self.cli("--chapter", "08"))
         self.assertIn("017 实践论", self.cli("《实践论》", "--limit", "1"))
 
+    def test_responsibility_and_outcome(self):
+        result = self.cli("--problem", "两次都是他先签通知，后来上报的投诉少了，谁负责")
+        for topic in ("05", "30", "44"):
+            self.assertEqual(result.count("专题" + topic + " "), 1)
+        self.assertIn("专题30", self.cli("负责", "--limit", "1"))
+        self.assertIn("专题44", self.cli("投诉", "--limit", "1"))
+
+    def test_new_permission_and_old_dispute(self):
+        result = self.cli("--problem", "每次都要善后，上次签名了，今天却不同意，明天就要开场")
+        for topic in ("05", "06", "21", "45"):
+            self.assertIn("专题" + topic, result)
+        self.assertIn("签名、不同意", result)
+        self.assertNotIn("签名、同意", result)
+        self.assertIn("未同意", self.cli("--problem", "表示未同意"))
+        self.assertIn("专题21", self.cli("消气"))
+
+    def test_problem_limits_and_fallback(self):
+        short = self.cli("--problem", "签名 退出 负责 投诉", "--limit", "2")
+        self.assertEqual(sum(x.startswith("专题") for x in short.splitlines()), 2)
+        self.assertIn("044 新民主主义论", self.cli("--problem", "《新民主主义论》"))
+        self.assertIn("未命中", self.cli("--problem", "unmatched-input-2457", code=1))
+        self.cli("--problem", " 。", code=2)
+        self.cli("--problem", "谁负责", "--chapter", "05", code=2)
+
+    def test_lookup_keeps_multiple_guide_sections(self):
+        result = self.cli("争执", "--limit", "30")
+        self.assertIn("专题40", result)
+        # “争执”在同一节出现两次，按节归并。“损失”在不同节出现，分别保留。
+        self.assertEqual(result.count("references/review.md"), 1)
+        multiple = self.cli("损失", "--limit", "100")
+        self.assertIn("先校正证据 · references/review.md", multiple)
+        self.assertIn("对照两次经过 · references/review.md", multiple)
+
+    def test_ability_to_disprove(self):
+        result = self.cli("--problem", "听说读完了，也背过，但换题不会用，怎么验证")
+        for topic in ("07", "49", "52", "60"):
+            self.assertIn("专题" + topic, result)
+
     def test_shared_titles_have_dates(self):
         result = self.cli("党内通信", "--limit", "4")
         for number in ("358", "359", "360", "362"):

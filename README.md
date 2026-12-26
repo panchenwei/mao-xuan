@@ -2,7 +2,7 @@
 
 一个用于研读《毛泽东选集》和分析实际问题的中文 Codex 技能。它把原文中的判断、形成判断的条件、后来出现的反例和今天能做的检验放在一起。
 
-从[专题目录](references/index.md)开始阅读，或直接看[一页速查](cheatsheet.md)、[跨卷案例](references/cases.md)和[技能入口](SKILL.md)。不需要网页服务，也不需要把原书上传到任何地方。
+从[专题目录](references/index.md)开始阅读，或直接看[一页速查](cheatsheet.md)、[跨卷案例](references/cases.md)、[反复争议的复盘示例](references/review.md)和[技能入口](SKILL.md)。不需要网页服务，也不需要把原书上传到任何地方。
 
 ## 能用来做什么
 
@@ -27,6 +27,7 @@ git clone https://github.com/panchenwei/mao-xuan.git "$HOME/.codex/skills/mao-xu
 
 ```sh
 python3 scripts/lookup.py --list
+python3 scripts/lookup.py --problem '两次改期，投诉少了，谁负责'
 python3 scripts/lookup.py '矛盾的主要方面'
 python3 scripts/lookup.py --chapter 08
 python3 scripts/lookup.py --entry 653
@@ -34,6 +35,8 @@ python3 scripts/lookup.py --method 60:23
 python3 scripts/lookup.py --at 7:475
 python3 scripts/lookup.py --ocr 3:172
 ```
+
+`--problem` 从日常说法中匹配[问题表](references/questions.tsv)。上例会提示分别查两次改期的差别、上报数量和实际影响、决定权和责任。它按短语找阅读方向，不能据关键词断定谁有过错。建议只输入匿名的简短描述。没有对应短语时会退回普通检索。
 
 `--chapter` 选研读专题，`--entry` 选目录项，`--method` 用组别和原条号定位。`--at` 用卷号和 PDF 物理页，前五卷共用合订本的页序。`--ocr` 用分卷文字版标记的页号。关键词检索覆盖篇名、专题、方法、案例和校读提示，单次用一个短语，默认显示八条。未命中不能证明原书没有。
 

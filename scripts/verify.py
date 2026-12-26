@@ -45,6 +45,22 @@ def check_tables(idx):
             f"{name} 字段不齐或行数不符",
         )
     require(set(idx.chapters) == set(range(1, 65)), "专题号重复或缺失")
+    routes = lib.table("questions")
+    routed = set()
+    for route in routes:
+        key = route["专题号"]
+        terms = route["检索短语"].split("、")
+        require(
+            key.isdecimal()
+            and int(key) in idx.chapters
+            and int(key) not in routed
+            and len(terms) == len(set(terms))
+            and all(lib.norm(t) for t in terms)
+            and bool(route["先核哪件事"].strip()),
+            f"问题表的专题号、检索短语或提问异常 {key}",
+        )
+        routed.add(int(key))
+    require(bool(routed), "问题表为空")
     require(set(idx.entries) == set(range(1, 655)), "目录号重复或缺失")
     require(
         len(idx.cautions) == len(lib.table("cautions"))
@@ -119,7 +135,7 @@ def check_tables(idx):
     }
     require(markers == expected, "文字版页标不全")
     print(
-        f"索引通过 · 64 个专题，654 个目录项，88 条，736 个定位记录，1568 个分卷页标，{check_links()} 个本地链接"
+        f"索引通过 · 64 个专题，654 个目录项，88 条，736 个定位记录，1568 个分卷页标，{len(routed)} 组问题，{check_links()} 个本地链接"
     )
 
 
