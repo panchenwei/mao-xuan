@@ -15,8 +15,10 @@ from pathlib import Path
 
 if __package__:
     from .reading import Reading
+    from .passages import Reader
 else:
     from reading import Reading
+    from passages import Reader
 
 ROOT = Path(__file__).resolve().parents[1]
 REFS = ROOT / "references"
@@ -326,6 +328,11 @@ class Index:
             link = self.reading.applications.get(int(row["目录号"]))
             if link and int(link["PDF页"]) == page:
                 print(f"  对读 · --trace {row['目录号']} · {link['主文方法']} · {link['原文情境']}")
+        for key, case in self.reading.conditions.cases.items():
+            terms = [p.term for p in case.passages
+                     if p.page == page and int(self.entries[p.number]["卷"]) == vol]
+            if terms:
+                print(f"  本页对照 · --compare {key} --read · {case.question} · {' / '.join(terms)}")
         if marks:
             print("  本页核对词 · " + "、".join(dict.fromkeys(marks)))
         groups = [f"{g}:{n}" for (g, n), r in self.methods.items() if includes(r, vol, page)]
@@ -376,11 +383,23 @@ class Index:
             raise ValueError("请给出一个问题或几个简短词语。")
         routes = self.questions(query)
         primary = self.reading.matches(query)
-        if not routes and not primary:
+        signals = self.reading.conditions.signals_for(query)
+        comparisons = self.reading.conditions.match(query, signals)
+        if not routes and not primary and not comparisons:
             print("问题表未命中，改查篇名和研读笔记。")
-            return self.search(query, limit)
-        print("以下是可查的方向。词语命中不能判定事实、动机或责任。")
+            found = self.search(query, limit)
+            if not found:
+                print("换成要区分的条件再查。原因和先后用 --compare 矛5，能否照搬用 --compare 调2，"
+                      "进度和期限用 --compare 持3。全部问题见 references/conditions.md。")
+            return found
+        print("检索提供候选读段。请核对问题、对象与条件，不凭词语断定事实或动机。")
         print("完整流程见 references/workflow.md。用 --workflow 通读，加步骤号分步查阅，如 --workflow 4。")
+        if comparisons:
+            key = comparisons[0]
+            prompt = signals[key][1] if key in signals else self.reading.conditions.signals[key][0][1]
+            print("先核 · " + prompt)
+            self.reading.comparison(key, short=True)
+            self.reading.suggestions(comparisons[1:limit])
         for path in primary[:limit]:
             self.reading.route(path)
         if len(primary) > limit:
@@ -420,6 +439,7 @@ class Index:
             "references/main-texts.md",
             "references/relations.md",
             "references/five-in-use.md",
+            "references/conditions.md",
         ):
             body = (ROOT / name).read_text(encoding="utf-8")
             section = ""
@@ -437,8 +457,16 @@ class Index:
             elif needle in norm(card.title) or needle == norm(card.term):
                 put(80, "card", key, None)
         for key, row in self.reading.applications.items():
-            if needle in norm(row["原文情境"]) or needle in norm(row["条件与用法"]):
+            if any(needle in norm(row[field]) for field in
+                   ("原文情境", "条件与用法", "改变判断的条件", "定位词")):
                 put(27, "link", key, row)
+        for key, case in self.reading.conditions.cases.items():
+            if any(needle == norm(p.term) for p in case.passages):
+                put(94, "compare", key, case)
+            elif needle in norm(case.question):
+                put(76, "compare", key, case)
+            elif any(needle in norm(s) for s in (case.bridge, case.basis, case.action, case.change)):
+                put(40, "compare", key, case)
         for key, row in self.entries.items():
             title = norm(row["题名"])
             if needle in title:
@@ -484,6 +512,9 @@ class Index:
             elif kind == "link":
                 print(f"{key:03} {self.entries[key]['题名']} · --trace {key:03}")
                 self.reading.application(key)
+            elif kind == "compare":
+                print(f"对照 {key} {data.question} · --compare {key} --read")
+                print("  " + data.bridge)
             elif kind == "method":
                 self.method(key)
             elif kind == "guide":
@@ -514,6 +545,8 @@ def main():
     )
     group.add_argument("--core", nargs="?", default=argparse.SUPPRESS, metavar="主文或方法",
                        help="五篇导航，或读指定篇名、编号和方法，如 矛10")
+    group.add_argument("--compare", nargs="?", default=argparse.SUPPRESS, metavar="方法、篇目或问题",
+                       help="按条件对照主文和原例，如 持3、211、主要方面。省略参数列出问题")
     group.add_argument("--trace", help="按目录号或完整篇名查主文，按方法查应用，如 212、论十大关系、矛10")
     group.add_argument("--chapter", type=int, help="专题号，如 08")
     group.add_argument("--entry", type=int, help="目录号，如 653")
@@ -522,14 +555,15 @@ def main():
     group.add_argument("--ocr", help="卷号和分卷文字版页标，如 3:172")
     group.add_argument("--list", action="store_true", help="列出所有专题")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--read", action="store_true", help="配合 --at 或 --ocr 读取一页文字层")
+    mode.add_argument("--read", action="store_true", help="配合 --at 或 --ocr 读一页，配合 --compare、--trace 或 --core 读篇内节选")
     mode.add_argument("--find", help="配合 --at 或 --ocr 在一页中找短语")
     parser.add_argument("--source-dir", help="明确指定本地原件目录。默认读取随包 sources")
     parser.add_argument("--limit", type=int, default=8, help="关键词查询返回条数，默认 8")
     args = parser.parse_args()
     need_page = args.read or args.find is not None
-    if need_page and args.at is None and args.ocr is None:
-        parser.error("--read 与 --find 需要同时指定 --at 或 --ocr。两者每次选一个。")
+    chapter_read = any(getattr(args, flag, None) is not None for flag in ("core", "compare", "trace"))
+    if need_page and args.at is None and args.ocr is None and not (args.read and chapter_read):
+        parser.error("--find 需指定 --at 或 --ocr。--read 也可配合指定的 --compare、--core、--trace。")
     if args.source_dir is not None and not args.source_dir.strip():
         parser.error("原书目录不能为空。")
     if args.source_dir and not (need_page or args.text is not None or args.sources):
@@ -548,11 +582,15 @@ def main():
         if args.text is not None:
             return 0 if find_text(args.text, args.limit, args.source_dir) else 1
         index = Index()
+        reader = (Reader(index.entries, lambda v: offline_pages(v, args.source_dir))
+                  if args.read and chapter_read else None)
+        if hasattr(args, "compare"):
+            return 0 if index.reading.compare(args.compare, args.limit, index.entry, reader) else 1
         if hasattr(args, "core"):
-            index.reading.core(args.core)
+            index.reading.core(args.core, reader)
             return 0
         if args.trace is not None:
-            index.reading.trace(args.trace, args.limit, index.entry)
+            index.reading.trace(args.trace, args.limit, index.entry, reader)
             return 0
         if args.query is not None:
             return 0 if index.search(args.query, args.limit) else 1

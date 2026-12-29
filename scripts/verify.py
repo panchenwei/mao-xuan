@@ -10,6 +10,7 @@ from collections import defaultdict
 sys.dont_write_bytecode = True
 import lookup as lib
 from reading import ASPECTS, PAPERS, TYPES
+from passages import entry_pages, check_location
 
 
 def require(condition, msg):
@@ -45,7 +46,9 @@ def check_tables(idx):
         ("ocr-pages", 1568),
         ("ocr-sources", 4),
         ("applications", 649),
-        ("pathways", 8),
+        ("pathways", 9),
+        ("cues", 44),
+        ("signals", 46),
     ):
         rows = lib.table(name)
         require(
@@ -168,11 +171,14 @@ def check_reading(idx):
             require(int(book["起页"]) <= c.page <= int(book["止页"]) and r.uses[c.key],
                     f"{c.key} 页码越界或没有应用")
     require(all_steps == set(range(1, 8)), "主文方法未贯穿七步")
+    require(len({x["改变判断的条件"] for x in r.applications.values()}) == len(r.applications),
+            "改判说明重复，应按本篇条件分别写明")
     for n, row in r.applications.items():
         book = idx.entries[n]
         methods = row["主文方法"].split("+")
         require(row["类型"] in TYPES and row["目录号"] == book["目录号"]
                 and all(t.strip() for t in row.values())
+                and len(row["改变判断的条件"].strip()) >= 15
                 and len(set(methods)) == len(methods)
                 and int(book["起页"]) <= int(row["PDF页"]) <= int(book["止页"]),
                 f"目录 {n:03} 应用字段、方法或定位页异常")
@@ -187,46 +193,21 @@ def check_reading(idx):
             example = r.applications[int(number)]
             require(keys.intersection(example["主文方法"].split("+")),
                     f"对读 {number} 无对应的入口方法")
+    guide = (lib.REFS / "conditions.md").read_text(encoding="utf-8")
+    for key, case in r.conditions.cases.items():
+        card = r.cards[key]
+        link = f"conditions/{card.paper:03}.md#{key}-{lib.norm(case.question)}"
+        numbers = "、".join(dict.fromkeys(f"{p.number:03}" for p in case.passages))
+        row = f"| [{case.question}]({link}) | {key} {card.title} | {numbers} |"
+        require(guide.count(row) == 1, f"条件索引未同步 {key}")
+        require(r.conditions.match(case.question)[:1] == [key], f"{key} 题目反查异常")
+        for p in case.passages:
+            require(key in r.conditions.reverse[p.number], f"{key} 缺反向索引 {p.number:03}")
+            require(key in r.conditions.match(p.term), f"{key} 无法从短语反查 {p.term}")
+        for words in r.conditions.cues[key]:
+            require(key in r.conditions.match("，".join(words), {}), f"{key} 检索线索失效 {words}")
     print(f"映射通过 · {len(main)} 篇主文，{len(r.cards)} 个方法，{len(r.applications)} 项条件对读，"
           f"{len(r.paths)} 组问题入口")
-
-
-def title_span(n, name, page):
-    """在物理页中定位正文题名。兼容原印异文、题中注号及短题名重现。"""
-    title = "".join(name.removesuffix("（五·七指示）").split())
-    if n != 248:
-        title = title.replace("--", "——")
-    if n == 133:
-        title = title.replace("淮海战役的", "淮海战役的的")
-    if n == 215:
-        title = title.replace("我们党的一些", "我们党的—些")
-    start = page.find(title)
-    if start >= 0 and not (n > 230 and len(title) < 6):
-        return start, start + len(title)
-    gap = r"(?:\[\d+\]|[（(]\d+[）)]|[ *、—⑴])*"
-    matches = list(re.finditer(gap.join(map(re.escape, title)), page))
-    require(bool(matches), f"目录 {n:03} 未定位到标题 {name}")
-    headers = [m for m in matches if re.match(r"[*（(]|\[\d+\]", page[m.end():])]
-    return (headers[0] if len(headers) == 1 else matches[0]).span()
-
-
-def entry_pages(entries, pages):
-    """限制在本题名之后、下个同级题名之前。总目可含子目。"""
-    base = {i: max(5, int(r["卷"])) for i, r in entries.items()}
-    start = {i: int(r["起页"]) for i, r in entries.items()}
-    positions = {
-        i: title_span(i, r["题名"], pages[base[i]][start[i]]) for i, r in entries.items()
-    }
-    for i, r in entries.items():
-        j = i + 1
-        while j in entries and entries[j]["总目号"] == r["目录号"]:
-            j += 1
-        for p in range(start[i], int(r["止页"]) + 1):
-            s = pages[base[i]][p]
-            left = positions[i][1] if p == start[i] else 0
-            right = positions[j][0] if base.get(j) == base[i] and start[j] == p else len(s)
-            require(left <= right, f"相邻篇目 {i:03}、{j:03} 标题次序异常")
-            yield (i, p), s[left:right]
 
 
 def check_sources(idx, directory, direct=False):
@@ -255,16 +236,23 @@ def check_sources(idx, directory, direct=False):
         if "".join(row["核对词"].split()) not in text:
             misses.append(f"条文 {g}:{k} PDF {lo}–{hi} · {row['核对词']}")
     for c in idx.reading.cards.values():
-        if "".join(c.term.split()) not in bounded[c.paper, c.page]:
+        if not check_location(bounded, pages, idx.entries, c.paper, c.page, c.term):
             misses.append(f"主文 {c.key} PDF {c.page} · {c.term}")
     for n, row in idx.reading.applications.items():
         p = int(row["PDF页"])
-        if "".join(row["定位词"].split()) not in bounded[n, p]:
+        if not check_location(bounded, pages, idx.entries, n, p, row["定位词"]):
             misses.append(f"目录 {n:03} PDF {p} · {row['定位词']}")
+    count = 0
+    for key, case in idx.reading.conditions.cases.items():
+        for x in case.passages:
+            count += 1
+            if not check_location(bounded, pages, idx.entries, x.number, x.page, x.term):
+                misses.append(f"对照 {key} 目录 {x.number:03} PDF {x.page} · {x.term}")
     require(not misses, "未能在指定位置核对下列词语\n" + "\n".join(misses))
     source = "重读 PDF" if direct else "随包离线页索引"
     print(f"原件通过 · {source}，7 份文件指纹，2264 个物理页，654 项题名，736 条专题定位，"
-          "88 条条文定位，44 个主文方法与 649 项对读的篇内定位。核词不验证推论或史料真伪。")
+          f"88 条条文定位，44 个主文方法、649 项对读与 {count} 条条件对照的篇内定位。"
+          "核词不验证推论或史料真伪。")
 
 
 def main():
