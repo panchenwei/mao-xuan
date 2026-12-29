@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""按专题、篇目、条文、PDF 或分卷文字版页序查找。只读，默认只用标准库。"""
+"""查实践流程、专题、篇目、条文、PDF 或分卷文字版页序。只读，默认只用标准库。"""
 
 import argparse
 import csv
@@ -30,6 +30,23 @@ DASH = "—"
 def table(name):
     with (REFS / (name + ".tsv")).open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
+
+
+def workflow(step=None):
+    """直接读取同一份流程。整篇保留篇目依据，分步返回对应的完整一节。"""
+    body = (REFS / "workflow.md").read_text(encoding="utf-8")
+    stages = body.partition("\n---\n")[0]
+    headings = list(re.finditer(r"^## ([0-9]+)\s+(.+)$", stages, re.MULTILINE))
+    if [h[1] for h in headings] != list("1234567"):
+        raise ValueError("流程文件的步骤缺失、重复或乱序。")
+    if step is None:
+        return body.strip()
+    key = unicodedata.normalize("NFKC", step).strip()
+    for i, match in enumerate(headings):
+        if key in (match[1], match[2]):
+            end = headings[i + 1].start() if i + 1 < len(headings) else len(stages)
+            return stages[match.start():end].strip()
+    raise ValueError("流程步骤请用 1 至 7，或输入完整步骤名，如 怎么认识。")
 
 
 def norm(text):
@@ -264,6 +281,7 @@ class Index:
             print("问题表未命中，改查篇名和研读笔记。")
             return self.search(query, limit)
         print("以下是可查的方向。词语命中不能判定事实、动机或责任。")
+        print("完整流程见 references/workflow.md。用 --workflow 通读，加步骤号分步查阅，如 --workflow 4。")
         for _, key, hits, question in routes[:limit]:
             row = self.chapters[key]
             print(f"专题{key:02} {row['题名']} · {label(row)} · chapters/{row['文件']}")
@@ -293,6 +311,8 @@ class Index:
             "glossary.md",
             "references/cases.md",
             "references/review.md",
+            "references/workflow.md",
+            "references/practice-case.md",
             "references/editions.md",
         ):
             body = (ROOT / name).read_text(encoding="utf-8")
@@ -367,6 +387,10 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("query", nargs="?", help="篇名或单个关键词，可加书名号")
     group.add_argument("--problem", help="从日常说法中提取线索，查相关专题与核查问题")
+    group.add_argument(
+        "--workflow", nargs="?", default=argparse.SUPPRESS, metavar="步骤",
+        help="读完整实践流程，或指定 1 至 7 的步骤号或完整步骤名",
+    )
     group.add_argument("--chapter", type=int, help="专题号，如 08")
     group.add_argument("--entry", type=int, help="目录号，如 653")
     group.add_argument("--method", help="条目组和条号，如 60:23")
@@ -391,6 +415,9 @@ def main():
     if args.limit < 1:
         parser.error("--limit 至少为 1。")
     try:
+        if hasattr(args, "workflow"):
+            print(workflow(args.workflow))
+            return 0
         index = Index()
         if args.query is not None:
             return 0 if index.search(args.query, args.limit) else 1

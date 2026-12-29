@@ -2,7 +2,15 @@
 
 一个用于研读《毛泽东选集》和分析实际问题的中文 Codex 技能。它把原文中的判断、形成判断的条件、后来出现的反例和今天能做的检验放在一起。
 
-从[专题目录](references/index.md)开始阅读，或直接看[一页速查](cheatsheet.md)、[跨卷案例](references/cases.md)、[反复争议的复盘示例](references/review.md)和[技能入口](SKILL.md)。不需要网页服务，也不需要把原书上传到任何地方。
+解决具体问题可先读[完整流程](references/workflow.md)和[两轮示范](references/practice-case.md)。查书可从[专题目录](references/index.md)开始，另有[一页速查](cheatsheet.md)、[跨卷案例](references/cases.md)、[反复争议的复盘示例](references/review.md)和[技能入口](SKILL.md)。不需要网页服务，也不需要把原书上传到任何地方。
+
+## 怎样走完整流程
+
+可以直接问 `$mao-xuan 用完整流程分析这件事，告诉我现在做什么、具体怎么做、什么结果会改变判断。` 补充已有事实、期限和能决定的范围即可。要接着复盘，可以说 `继续。上次预期是……实际发生了……`，或直接给新事实。
+
+先定题、调查，再分开回答四个问题。**怎么分析**要找出条件怎样一步步影响结果。**怎么认识**要把这些联系合起来，作出有范围、能检验的判断。**做什么**要从目的倒推条件，比较办法并作取舍。**怎么做**要说清第一步、接续、检查和退路。最后对照真实结果，改正判断或做法。暂时没有反馈就给复查办法，保留待验事项。
+
+这七步是根据多篇著作整理的当代使用方法。短答也可以保留关键证据、动作与改判条件。纯查篇、辨引不必走决策流程。
 
 ## 能用来做什么
 
@@ -26,6 +34,8 @@ git clone https://github.com/panchenwei/mao-xuan.git "$HOME/.codex/skills/mao-xu
 重新打开 Codex 会话后用 `$mao-xuan` 加问题调用。也可以只克隆到任意文件夹，在仓库根目录运行下面的命令。日常检索只需要 Python 3.9 或以上的标准库，不依赖转换工具或原书。
 
 ```sh
+python3 scripts/lookup.py --workflow
+python3 scripts/lookup.py --workflow 4
 python3 scripts/lookup.py --list
 python3 scripts/lookup.py --problem '两次改期，投诉少了，谁负责'
 python3 scripts/lookup.py '矛盾的主要方面'
@@ -35,6 +45,8 @@ python3 scripts/lookup.py --method 60:23
 python3 scripts/lookup.py --at 7:475
 python3 scripts/lookup.py --ocr 3:172
 ```
+
+`--workflow` 离线显示完整方法和篇目依据。加步骤号 1 至 7 或步骤全名，如 `--workflow 怎么认识`，可只看相应一节。命令行负责查资料，实际分析在调用技能的对话里完成。
 
 `--problem` 从日常说法中匹配[问题表](references/questions.tsv)。上例会提示分别查两次改期的差别、上报数量和实际影响、决定权和责任。它按短语找阅读方向，不能据关键词断定谁有过错。建议只输入匿名的简短描述。没有对应短语时会退回普通检索。
 

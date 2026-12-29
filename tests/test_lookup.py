@@ -35,6 +35,33 @@ class LookupTest(unittest.TestCase):
         self.assertNotIn("Traceback", res.stderr)
         return res.stdout if code in (0, 1) else res.stderr
 
+    def test_workflow_offline_and_sections(self):
+        source = (ROOT / "references" / "workflow.md").read_text(encoding="utf-8").strip()
+        self.assertEqual(self.cli("--workflow").strip(), source)
+        body = source.partition("\n---\n")[0]
+        sections = [self.cli("--workflow", str(i)).strip() for i in range(1, 8)]
+        self.assertEqual(" ".join(sections).split(), body[body.index("## 1") :].split())
+        for i, name in enumerate(("怎么分析", "怎么认识", "做什么", "怎么做"), 2):
+            with self.subTest(step=name):
+                self.assertEqual(self.cli("--workflow", name).strip(), sections[i])
+        self.assertEqual(self.cli("--workflow", "４").strip(), sections[3])
+
+    def test_workflow_problem_routes(self):
+        result = self.cli("--problem", "怎么分析 怎么认识 做什么 怎么做")
+        for key in ("08", "07", "06", "04"):
+            self.assertEqual(result.count("专题" + key + " "), 1)
+        self.assertIn("专题03 ", self.cli("--problem", "先查什么"))
+        self.assertIn("专题51 ", self.cli("--problem", "反馈回来，结果不符"))
+        self.assertIn("专题28 ", self.cli("--problem", "什么时候停"))
+        self.assertIn("references/workflow.md", self.cli("怎么认识"))
+        self.assertIn("references/practice-case.md", self.cli("独立选法"))
+
+    def test_workflow_invalid_and_conflicting(self):
+        for args in [("0",), ("8",), ("",), ("../",), ("--read",),
+                     ("--chapter", "7"), ("4", "--problem", "怎么认识")]:
+            with self.subTest(args=args):
+                self.cli("--workflow", *args, code=2)
+
     def test_offline_topics(self):
         self.assertEqual(len(self.cli("--list").splitlines()), 64)
         self.assertIn("018 矛盾论", self.cli("--chapter", "08"))

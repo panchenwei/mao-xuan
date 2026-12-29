@@ -31,6 +31,11 @@ def check_links():
 
 
 def check_tables(idx):
+    # 分步查阅必须覆盖完整的实践流程。
+    whole = lib.workflow().partition("\n---\n")[0]
+    body = whole[whole.index("## 1") :].strip()
+    parts = [lib.workflow(str(i)) for i in range(1, 8)]
+    require(" ".join(parts).split() == body.split(), "分步流程与正文不一致")
     for name, size in (
         ("topics", 64),
         ("catalog", 654),
@@ -135,7 +140,7 @@ def check_tables(idx):
     }
     require(markers == expected, "文字版页标不全")
     print(
-        f"索引通过 · 64 个专题，654 个目录项，88 条，736 个定位记录，1568 个分卷页标，{len(routed)} 组问题，{check_links()} 个本地链接"
+        f"索引通过 · 7 步实践流程，64 个专题，654 个目录项，88 条，736 个定位记录，1568 个分卷页标，{len(routed)} 组问题，{check_links()} 个本地链接"
     )
 
 
