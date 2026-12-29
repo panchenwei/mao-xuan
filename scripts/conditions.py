@@ -67,7 +67,7 @@ def parse_comparison(section, entries, files, cards):
                     section.strip(), flags=re.M)
     header, *blocks = folded.split("\n\n")
     head = re.fullmatch(r"## ([实矛持调战]\d+) ([^\n]+？)", header)
-    if not head or not 6 <= len(blocks) <= 8:
+    if not head or not 6 <= len(blocks) <= 9:
         raise ValueError(f"条件对照标题或段数异常 · {header}")
     key, question = head.groups()
     main, sep, bridge = blocks.pop(0).partition("\n")
@@ -183,9 +183,12 @@ class Conditions:
         if re.search(r"先[^，。！？、,!?\n]{1,22}(?:还是|或是|或者)先", query):
             detected["矛5"] = (2, "哪件事错过时段就做不了？要证明哪一项制约其他问题，还差什么对照？")
         # 同一问题给出了处理速度、可用时间和总量。这里只选择读段，不猜单位或代算。
+        # “每天一到饭点就去一次”不含工期。数量要带单位，还要有余量或期限等线索。
+        number = r"(?:[0-9]+|[零一二两三四五六七八九十百千万]+)"
+        amounts = re.findall(number + r"(?:余|多|来)?(?:个|件|页|人|份|台|次|项|单|封|条|组|本|箱|张|节|个?小时|分钟|天|日|晚|周|月|年|班|批|套|家|例|道|题|吨|米|行|段|块|笔|分|字|篇|万|袋|包)", value)
         if (re.search(r"每(?:个)?(?:天|日|周|星期|月|小时|分钟|晚|班|工作日)|一天能|一周能", value)
-                and len(re.findall(r"(?:[0-9]+|[零一二两三四五六七八九十百千万]+)", value)) >= 2
-                and re.search(r"完|齐|清|赶|及|够|还剩|还有|只剩|期限|多久|限时|交付|到期", value)):
+                and len(amounts) >= 2
+                and re.search(r"按时|完工|交齐|交完|交付|交差|交货|准时|做完|清完|清空|清零|赶|来得及|来不及|够不够|还剩|剩下|还有|只剩|期限|多久|限时|到期|截止", value)):
             detected["持3"] = (3, "拿净完成量对照剩余时间。中途还会新增、退回或需要交接吗？")
         return detected
 

@@ -18,16 +18,38 @@ def require(condition, msg):
         raise ValueError(msg)
 
 
+def headings(text):
+    """本项目的链接指向纯文字标题。保留中文和编号，去掉标题里的标点。"""
+    result = set()
+    for title in re.findall(r"^#{1,6} (.+)$", text, re.M):
+        slug = "".join(c for c in title.lower().strip() if c.isalnum() or c in "-_ ")
+        result.add(slug.replace(" ", "-"))
+    return result
+
+
 def check_links():
+    manifest = json.loads((lib.ROOT / "provenance.json").read_text(encoding="utf-8"))
+    limits = {lib.ROOT / "sources" / row["filename"]: lib.VOLUMES[volume][1]
+              for volume, row in enumerate(manifest["sources"], 5)}
+    docs = {}
     checked = 0
     for p in lib.ROOT.rglob("*.md"):
         if ".git" in p.parts or lib.ROOT / "sources" in p.parents:
             continue
         for target in re.findall(r"\]\(([^()\s]+)\)", p.read_text(encoding="utf-8")):
-            if target.startswith(("https://", "#")):
+            if target.startswith("https://"):
                 continue
-            file = (p.parent / target.split("#")[0]).resolve()
+            path, sep, fragment = target.partition("#")
+            file = (p.parent / path).resolve() if path else p
             require(lib.ROOT in file.parents and file.is_file(), f"无效链接 {p.name} → {target}")
+            if sep and file in limits:
+                page = re.fullmatch(r"page=([1-9]\d*)", fragment)
+                require(page and int(page[1]) <= limits[file], f"PDF 跳页异常 {p.name} → {target}")
+            elif sep:
+                if file not in docs:
+                    require(file.suffix == ".md", f"无法校对标题 {p.name} → {target}")
+                    docs[file] = headings(file.read_text(encoding="utf-8"))
+                require(fragment in docs[file], f"找不到标题 {p.name} → {target}")
             checked += 1
     return checked
 
@@ -48,7 +70,7 @@ def check_tables(idx):
         ("applications", 649),
         ("pathways", 9),
         ("cues", 44),
-        ("signals", 46),
+        ("signals", 52),
     ):
         rows = lib.table(name)
         require(

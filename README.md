@@ -24,6 +24,8 @@ git clone https://github.com/panchenwei/mao-xuan.git "$HOME/.codex/skills/mao-xu
 
 [看完整推演](references/conditions.md#一份数字能证明什么)会回到《湖南农民运动考察报告》的湘乡收件记录、《必须学会做经济工作》的统一领导和分散经营、《加快手工业的社会主义改造》同一页里谈规模和撤点的两条。再把一个条件换掉，看看哪些建议跟着改。[另一个例子](references/conditions.md#两种办法看似相反时)用 6 个工时说明集中力量和保留配合的关系。再看[十次冷场有八次在换景后，灯光就一定是主因吗](references/conditions.md#出现得最多就该归因于它吗)。
 
+**不知道这件事该读哪一篇，可以先看[怎样从反差选原段](references/conditions.md#从日常说法找到要比较的条件)。** [十二道练习](references/field-test.md)每题先答，再补一个事实，逐项改判。比如排好班却只有一个人能进小区，重排一次能不能让饭送到？文末保留检索误判和复测结果。
+
 ## 从哪里读
 
 | 遇到的困难 | 主文 | 用原文追问 |

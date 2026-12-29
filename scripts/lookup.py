@@ -388,9 +388,7 @@ class Index:
         if not routes and not primary and not comparisons:
             print("问题表未命中，改查篇名和研读笔记。")
             found = self.search(query, limit)
-            if not found:
-                print("换成要区分的条件再查。原因和先后用 --compare 矛5，能否照搬用 --compare 调2，"
-                      "进度和期限用 --compare 持3。全部问题见 references/conditions.md。")
+            self.unmatched_condition()
             return found
         print("检索提供候选读段。请核对问题、对象与条件，不凭词语断定事实或动机。")
         print("完整流程见 references/workflow.md。用 --workflow 通读，加步骤号分步查阅，如 --workflow 4。")
@@ -400,6 +398,8 @@ class Index:
             print("先核 · " + prompt)
             self.reading.comparison(key, short=True)
             self.reading.suggestions(comparisons[1:limit])
+        elif not primary:
+            self.unmatched_condition()
         for path in primary[:limit]:
             self.reading.route(path)
         if len(primary) > limit:
@@ -411,6 +411,12 @@ class Index:
         if len(routes) > limit:
             print(f"已显示 {limit}/{len(routes)} 条，可用 --limit 增加。")
         return True
+
+    @staticmethod
+    def unmatched_condition():
+        print("暂未选出条件对照。请带上要决定的事和需要解释的差别。"
+              "先后与主因用 --compare 矛5，能否照搬用 --compare 调2，进度和期限用 --compare 持3。")
+        print("用 --compare 浏览全部问题，或看 references/conditions.md 和 references/field-test.md。")
 
     def search(self, query, limit):
         needle = norm(query)
