@@ -1,5 +1,7 @@
 # 从材料走到判断
 
+[五篇主文](references/main-texts.md)提供从分析、认识到行动的次序。追查下列方法的出处时，从[应用表](references/applications.tsv)按目录号回查。若第三方也能改变局面，读[三方与内外因](references/relations.md)。
+
 先用[完整流程](references/workflow.md)确定要解决的问题。下面十种方法按疑点选读。括号为[专题号](references/index.md)，步骤中的现实例子和检验条件属于今用。
 
 ## 1　从现状追到历史（03、17、50、62）

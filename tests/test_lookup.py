@@ -1,4 +1,4 @@
-"""从独立工作目录运行，覆盖无书查询、出处提示、边界和错误版本。"""
+"""从独立工作目录运行，覆盖随包查读、出处提示、边界和错误版本。"""
 
 import os
 import subprocess
@@ -203,6 +203,95 @@ class LookupTest(unittest.TestCase):
             with self.subTest(args=args):
                 self.cli(*args, code=2)
         self.assertIn("未命中", self.cli("unlisted-query-9481", code=1))
+
+    def test_five_problems_and_reading_choices(self):
+        for query, key, paper, n in (
+            ("想得多做的少，主观臆断", "实4", "实践论", "393"),
+            ("一团乱麻抓不住重点", "矛5", "矛盾论", "015"),
+            ("急于求成，看不到希望想放弃", "持4", "论持久战", "100"),
+            ("急于求成", "持3", "论持久战", "510"),
+            ("照搬经验不看实际情况", "调2", "反对本本主义", "060"),
+            ("竞争中处于弱势，以弱胜强", "战8", "中国革命战争的战略问题", "104"),
+        ):
+            with self.subTest(query=query):
+                route = self.cli("--problem", query)
+                self.assertIn(key, route)
+                self.assertIn("《" + paper + "》", route)
+                self.assertIn("--trace " + n, route)
+                self.assertIn("--core " + key, self.cli("--trace", n))
+
+    def test_core_by_name_number_and_key(self):
+        text = self.cli("--core", "《矛盾论》")
+        self.assertEqual(text, self.cli("--core", "018"))
+        self.assertEqual(text.count("原文脉络"), 11)
+        self.assertEqual(text.count("现代用法"), 11)
+        self.assertIn("--trace 矛10", self.cli("--core", "矛１０"))
+        self.assertIn("PDF 193", self.cli("--core", "实4"))
+        self.assertEqual(self.cli("--core").count("项对读"), 44)
+
+    def test_three_relationships_and_false_attribution(self):
+        out = self.cli("--problem", "同一对立、三元对立、内因外因")
+        for k in ("矛9 ", "矛10 ", "矛1 ", "矛11 ", "references/relations.md", "非官方汇编"):
+            self.assertIn(k, out)
+        self.assertIn("现代检索词", self.cli("--core", "三元对立"))
+        self.assertIn("三元论", self.cli("--trace", "413"))
+        self.assertIn("卷6 PDF 491", self.cli("--text", "三元论"))
+        self.assertIn("未命中", self.cli("--text", "三元对立", code=1))
+        self.assertIn("212 论十大关系", self.cli("--trace", "三元对立", "--limit", "1"))
+
+    def test_trace_back_to_book_and_other_conditions(self):
+        result = self.cli("--trace", "212")
+        self.assertEqual(result, self.cli("--trace", "《论十大关系》"))
+        self.assertIn("--core 矛10", result)
+        self.assertIn("--at 5:1126 --find 国家和工人", result)
+        page = self.cli("--at", "5:1126", "--find", "国家和工人")
+        self.assertIn("--trace 212", page)
+        self.assertIn("国家和工人", page)
+        related = self.cli("--trace", "矛10")
+        for number in ("052", "212", "219", "413"):
+            self.assertEqual(sum(l.startswith(number + " ") for l in related.splitlines()), 1)
+        self.assertIn("所属总目 428", self.cli("--trace", "504"))
+        self.assertIn("校读", self.cli("--trace", "653"))
+        same = self.cli("--trace", "党内通信")
+        self.assertNotIn("今日核查", same)
+        for num in ("358", "359", "360", "362"):
+            self.assertIn(num + " 党内通信", same)
+
+    def test_bundled_sources_outside_working_directory(self):
+        (self.here / "maozedong-xuanji-5-volumes.pdf").write_bytes(b"unrelated")
+        source_list = self.cli("--sources")
+        self.assertEqual(source_list.count("SHA-256 已核"), 7)
+        for file in (ROOT / "sources").iterdir():
+            if file.suffix in (".md", ".pdf"):
+                self.assertIn(str(file), source_list)
+        self.assertIn("原书缺页", self.cli("--ocr", "4:29", "--read"))
+        self.assertIn("出版委员会", self.cli("--ocr", "1:8", "--find", "出版委员会"))
+        self.assertIn("复杂过程", self.cli("--text", "两个以上矛盾 的复杂过程"))
+        self.assertIn("天知道", self.cli("--at", "7:475", "--read"))
+        self.assertIn("0 处", self.cli("--at", "7:475", "--find", "absent_0_24", code=1))
+
+    def test_remapping_when_measure_changes(self):
+        hit = self.cli("--problem", "评分表 好评率 匿名反馈 排名")
+        self.assertIn("专题44 ", hit)
+        self.assertIn("分母", hit)
+        self.assertIn("矛11", self.cli("--trace", "354"))
+
+    def test_wrong_supplementary_copy_and_override(self):
+        (self.here / "毛泽东选集_第一卷.md").write_text("wrong", encoding="utf-8")
+        self.assertIn("SHA-256", self.cli("--ocr", "1:8", "--read", use_env=True, code=2))
+        correct = self.cli("--ocr", "1:8", "--read", "--source-dir", str(ROOT / "sources"),
+                           use_env=True)
+        self.assertIn("出版委员会", correct)
+        self.assertIn("未找到本地文件", self.cli("--sources", "--source-dir", str(self.here), code=2))
+
+    def test_reject_invalid_anchors(self):
+        for args in (("--trace", "0"), ("--trace", "655"), ("--trace", "-17"),
+                     ("--core", "矛-1"), ("--core", "../018"), ("--core", "矛12"),
+                     ("--core", "-17"), ("--core", "212"), ("--core", ""),
+                     ("--sources", "--read"), ("--text", "　"), ("--text", "实", "--limit", "0"),
+                     ("--sources", "--source-dir", "   "), ("--trace", "212", "--at", "5:1126")):
+            with self.subTest(args=args):
+                self.cli(*args, code=2)
 
 
 if __name__ == "__main__":

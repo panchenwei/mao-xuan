@@ -1,84 +1,87 @@
-# mao-xuan
+# mao-xuan · 毛选研读与实践
 
-一个用于研读《毛泽东选集》和分析实际问题的中文 Codex 技能。它把原文中的判断、形成判断的条件、后来出现的反例和今天能做的检验放在一起。
+**[下载完整技能和七卷原始资料](https://github.com/panchenwei/mao-xuan/archive/refs/heads/main.zip)**　·　[五篇主文](references/main-texts.md)　·　[完整流程](references/workflow.md)　·　[按卷打开原书](references/editions.md)
 
-解决具体问题可先读[完整流程](references/workflow.md)和[两轮示范](references/practice-case.md)。查书可从[专题目录](references/index.md)开始，另有[一页速查](cheatsheet.md)、[跨卷案例](references/cases.md)、[反复争议的复盘示例](references/review.md)和[技能入口](SKILL.md)。不需要网页服务，也不需要把原书上传到任何地方。
+一次下载即可离线查读。`sources/` 内有第一至五卷合订本、第六卷和第七卷三份 PDF，另有前四卷的四份 Markdown 文字版。**第六、七卷为润之赤旗编的非官方汇编。** 解压后可以直接看书，也可以用 Codex 从一个问题查到原段，比较在不同条件下该怎么做。
 
-## 怎样走完整流程
+## 安装与使用
 
-可以直接问 `$mao-xuan 用完整流程分析这件事，告诉我现在做什么、具体怎么做、什么结果会改变判断。` 补充已有事实、期限和能决定的范围即可。要接着复盘，可以说 `继续。上次预期是……实际发生了……`，或直接给新事实。
-
-先定题、调查，再分开回答四个问题。**怎么分析**要找出条件怎样一步步影响结果。**怎么认识**要把这些联系合起来，作出有范围、能检验的判断。**做什么**要从目的倒推条件，比较办法并作取舍。**怎么做**要说清第一步、接续、检查和退路。最后对照真实结果，改正判断或做法。暂时没有反馈就给复查办法，保留待验事项。
-
-这七步是根据多篇著作整理的当代使用方法。短答也可以保留关键证据、动作与改判条件。纯查篇、辨引不必走决策流程。
-
-## 能用来做什么
-
-| 想做的事 | 可以这样问 |
-|---|---|
-| 研究具体问题 | `$mao-xuan 项目按期交付，使用者却说用不了。先查什么？哪些事实会改变你的判断？` |
-| 区分概念 | `$mao-xuan 用同一件事说明主要矛盾、矛盾的主要方面、当前任务和责任有什么不同。` |
-| 跨卷对读 | `$mao-xuan 对读六十条草案的第九条和十六条的第二条。为什么计划加码可能使数字失真？` |
-| 核实引语 | `$mao-xuan 第七卷“只有天知道”一句能直接署名吗？请分清题解、正文和后记。` |
-
-例如，有人报告完成率 100%，两处服务点却办不成业务。先请经办人按实际流程试一次，找出第一次失败的环节。若两个点都缺同一项权限，先由有权的人核准处理，再分别走完整流程。权限解释了这次卡在哪里。为什么未能使用也能报完成，还要回查验收要求。增加汇报次数是否有用，取决于问题有没有出在反馈太迟。
-
-## 安装
-
-已在使用 Codex 的本地个人技能目录时，可以在终端执行以下命令。目标目录已存在时，先确认它是不是已有安装。
+下载 ZIP 后，把解压出的 `mao-xuan-main` 改名为 `mao-xuan`。把包含 `SKILL.md`、`references/` 和 `sources/` 的整层文件夹放进 `~/.codex/skills/`。若用 Git 安装到空目录，执行下面一条命令即可。
 
 ```sh
 git clone https://github.com/panchenwei/mao-xuan.git "$HOME/.codex/skills/mao-xuan"
 ```
 
-重新打开 Codex 会话后用 `$mao-xuan` 加问题调用。也可以只克隆到任意文件夹，在仓库根目录运行下面的命令。日常检索只需要 Python 3.9 或以上的标准库，不依赖转换工具或原书。
+新开一次 Codex 会话，输入 `$mao-xuan` 加问题。例如下面三种问法。
+
+- `$mao-xuan 先按五篇主文分析这件事。告诉我怎么认识、现在做什么、第一步怎么做，出现什么情况需要改判。`
+- `$mao-xuan 甲乙丙各有承诺，两两都能谈成，放在一起却冲突。用对立统一、三元对立和内因外因分析，给出原文页码。`
+- `$mao-xuan 上次的办法执行了，结果和预期不同。请找最先出错的一步，保留仍成立的判断，改下一步。`
+
+## 从哪里读
+
+| 遇到的困难 | 主文 | 用原文追问 |
+|---|---|---|
+| 想得多做得少，主观臆断 | [《实践论》](references/core/017.md) | 两种解释对下一次行动分别预期什么？ |
+| 一团乱麻，抓不住重点 | [《矛盾论》](references/core/018.md) | 这个阶段，哪一对关系改变会带动其他关系？ |
+| 急于求成，看不到希望 | [《论持久战》](references/core/027.md) | 行动能否缩小差距，条件改善前撑得住吗？ |
+| 照搬经验，忽略实际 | [《反对本本主义》](references/core/007.md) | 原来有效的办法靠什么，今天还具备吗？ |
+| 竞争处于弱势 | [《中国革命战争的战略问题》](references/core/013.md) | 哪个局部能做好又能改变整体，成败各有何后路？ |
+
+[用同一件事走完五篇](references/five-in-use.md)演示一支两人团队是否该接一笔订单。把授权、工时或验收条件换掉，结论会分别变成试做、缩小范围或退出。[两次实践示范](references/practice-case.md)演示收到新结果以后怎样改判断。
+
+**怎么分析**要解释哪项差异通过哪一步产生。**怎么认识**要把通常情况和例外放进同一判断，说明条件和反证。**怎么做**先比较选项决定做什么，再写出由谁、何时、怎样开始和验收。最后检查预期、实际变化和谁付出了代价。
+
+[三种关系](references/relations.md)分别讲同一性与斗争性、三方关系、内因与外因。“三元对立”是这里便于查找的现代说法。原例取自《论十大关系》第四节。第六卷非官方汇编谈的“三元论”另有所指。
+
+## 离线查原文
+
+在解压后的根目录运行，Python 3.9 或以上即可。普通检索、读页和校验只用标准库。没有 Python 也可从[版本与原件](references/editions.md)、[专题目录](references/index.md)、[方法对照表](references/applications.tsv)按篇名、卷号、物理页翻书。
 
 ```sh
-python3 scripts/lookup.py --workflow
-python3 scripts/lookup.py --workflow 4
-python3 scripts/lookup.py --list
-python3 scripts/lookup.py --problem '两次改期，投诉少了，谁负责'
-python3 scripts/lookup.py '矛盾的主要方面'
-python3 scripts/lookup.py --chapter 08
-python3 scripts/lookup.py --entry 653
-python3 scripts/lookup.py --method 60:23
-python3 scripts/lookup.py --at 7:475
-python3 scripts/lookup.py --ocr 3:172
+python3 scripts/lookup.py --sources
+python3 scripts/lookup.py --problem '三元对立 内因外因'
+python3 scripts/lookup.py --core 矛10
+python3 scripts/lookup.py --trace 矛10
+python3 scripts/lookup.py --trace 212
+python3 scripts/lookup.py --at 5:1126 --find 国家和工人
+python3 scripts/lookup.py --text 两个以上矛盾的复杂过程
 ```
 
-`--workflow` 离线显示完整方法和篇目依据。加步骤号 1 至 7 或步骤全名，如 `--workflow 怎么认识`，可只看相应一节。命令行负责查资料，实际分析在调用技能的对话里完成。
+这组命令先核七份原件，再从问题找到主文的方法，查它在其他篇目下的用法。从目录号 212 又能回到《矛盾论》。也可用完整篇名查，如 `--trace 论十大关系`。同名篇目按题署和目录号区分。最后两条分别在第五卷合订本物理页 1126 和全部七卷的 PDF 文字层查词。看到短语后仍要读上下文、题注和后记。原句及排版请核 PDF 页图。
 
-`--problem` 从日常说法中匹配[问题表](references/questions.tsv)。上例会提示分别查两次改期的差别、上报数量和实际影响、决定权和责任。它按短语找阅读方向，不能据关键词断定谁有过错。建议只输入匿名的简短描述。没有对应短语时会退回普通检索。
+| 想查什么 | 在 `python3 scripts/lookup.py` 后面加 |
+|---|---|
+| 完整流程、其中一环 | `--workflow`、`--workflow 怎么认识` |
+| 44 个方法、某篇的全部方法 | `--core`、`--core 实践论` |
+| 某一方法的全部应用、某个目录项 | `--trace 实4 --limit 649`、`--entry 653` |
+| 专题、篇名、原条号 | `--chapter 08`、`'主要矛盾'`、`--method 60:23` |
+| 整页原文、前四卷分卷页标 | `--at 7:475 --read`、`--ocr 3:172 --read` |
 
-`--chapter` 选研读专题，`--entry` 选目录项，`--method` 用组别和原条号定位。`--at` 用卷号和 PDF 物理页，前五卷共用合订本的页序。`--ocr` 用分卷文字版标记的页号。关键词检索覆盖篇名、专题、方法、案例和校读提示，单次用一个短语，默认显示八条。未命中不能证明原书没有。
+`--problem` 只提供阅读方向。`--text` 忽略空白按物理页找短语，未命中不能据此断言所有版本都没有。前五卷共用一份合订本的页序，第六、七卷各自从第一页起算。分卷文字版的页标须另查[页码对应表](references/ocr-pages.tsv)。
 
-## 随书资料
+## 包内资料
 
-- [64 个专题](references/index.md)按问题组织，每个专题包含原书实例、适用范围、实践检验和逐篇札记。部分专题另有改变条件的练习。
-- [654 个目录项](references/catalog.tsv)包括总目、子目、附录和编者材料。它们并非 654 篇独立著作。
-- [三篇共 88 条](references/methods.tsv)分别来自《党委会的工作方法》《工作方法六十条（草案）》《工作方法十六条》。逐条区分方法、任务、设想和限制。
-- [736 条专题定位记录](references/evidence.tsv)与[校读提示](references/cautions.tsv)用于查证。另有[术语表](glossary.md)、[方法索引](patterns.md)及[前四卷文字版页标对照](references/ocr-pages.tsv)。
+| 材料 | 随包内容 |
+|---|---|
+| [第一至五卷合订本](sources/maozedong-xuanji-5-volumes.pdf) | PDF，1,258 页 |
+| [第六卷非官方汇编](sources/maozedong-xuanji-vol-6-unofficial.pdf) | PDF，525 页 |
+| [第七卷非官方汇编](sources/maozedong-xuanji-vol-7-unofficial.pdf) | PDF，481 页 |
+| 分卷 Markdown 文字版 | [第一卷](sources/毛泽东选集_第一卷.md) · [第二卷](sources/毛泽东选集_第二卷.md) · [第三卷](sources/毛泽东选集_第三卷.md) · [第四卷](sources/毛泽东选集_第四卷.md)，共 1,568 个页标 |
 
-**第六、七卷为润之赤旗编的非官方汇编。** 研读时区分署名文章、集体文件、整理稿、编者题解、后来的订正与当代应用。书中的政治分类、组织权限和历史措施各有特定条件。日常案例是方法演示，不能反过来归为原书主张。
+[654 项目录](references/catalog.tsv)中，5 项作为主文，其余 [649 项](references/applications.tsv)逐项列出原文情境、定位词和应用条件。目录含总目、子目、编者说明和集体文件。早于主文的先例、反例、适用界限及版本疑问单独标注。这个编排便于对读，不能证明所有材料都是独立著作或在写作时直接引用了五篇。
 
-## 可选的原页核对
+[64 个专题](references/index.md)另有 [736 条定位记录](references/evidence.tsv)、[88 条工作条目](references/methods.tsv)、[校读提示](references/cautions.tsv)、[术语](glossary.md)、[速查](cheatsheet.md)和[跨卷案例](references/cases.md)。
 
-仓库不含原书、OCR 正文或整页摘录。需要读原页时，在本地准备与[版本说明](references/editions.md)对应的文件，并在当前 Python 环境安装 `pypdf` 或 `PyMuPDF` 之一。把示例中的 `/path/to/books` 换成自己的原书目录。
+## 核验与维护
 
 ```sh
-python3 scripts/lookup.py --at 2:452 --find 中立 --source-dir "/path/to/books"
-python3 scripts/lookup.py --at 7:479 --read --source-dir "/path/to/books"
-```
-
-指定的目录优先于 `MAO_XUAN_SOURCE_DIR` 环境变量。两者均未设置时，程序只在当前工作目录和技能目录的父目录查找同名文件。读取前校验 SHA-256，版本不同时停止读取，普通索引仍可用。文字层可能有错字，逐字引用还应检查页图。
-
-## 核验
-
-```sh
-python3 scripts/verify.py
+python3 -S scripts/verify.py
 python3 -B -m unittest discover -s tests -v
 ```
 
-另可运行 `python3 scripts/verify.py --source-dir "/path/to/books"`，同时核对三份 PDF、四份文字版的文件指纹与分卷页标，在 PDF 中检查目录题名和两组定位词。题名校验兼容[校读提示](references/cautions.tsv)所列的两处排印差异。定位词命中只能证实词语所在的页段，不能自动判定归属、推论或史实。
+第一条核原件、索引指纹和目录覆盖，并检查主文方法和其他篇目的定位词落在本篇题名之后、下一篇题名之前。第二条测试检索、错误版本和边界。要从 PDF 重新提取核对，可在装有 PyMuPDF 或 pypdf 的环境运行 `python3 scripts/verify.py --source-dir sources`。
 
-本项目使用 [Book to Skill 2.2.0](https://github.com/virgiliojr94/book-to-skill/tree/1a73cfb3a62c045bb8a1cb025688056d7a764786) 提取文本、检查定位和生成[来源清单](provenance.json)。专题划分、目录校订、案例和检索脚本在此基础上另行编写。
+[PDF 及离线索引指纹](provenance.json)和[分卷文字版指纹](references/ocr-sources.tsv)按原始字节计算。检索脚本优先使用显式指定的 `--source-dir`，其次采用 `MAO_XUAN_SOURCE_DIR`，否则先查随包 `sources/`，再查当前目录与技能上级目录。版本不符会拒绝读页。维护者可用 [build_pages.py](scripts/build_pages.py) 从三份已核 PDF 重建离线页索引。提取器版本会影响文字层，重建后请复验。
+
+本项目使用 [Book to Skill 2.2.0](https://github.com/virgiliojr94/book-to-skill/tree/1a73cfb3a62c045bb8a1cb025688056d7a764786) 提取并核对资料。专题、五篇研读、现代应用及检索工具在此基础上另行编写。

@@ -1,5 +1,7 @@
 # 07　一项认识究竟通过了什么检验
 
+[《实践论》分段研读](../references/core/017.md) · [五篇合用](../references/main-texts.md) · [条件对读表](../references/applications.tsv)
+
 第一卷　·　第一至五卷合订本 PDF 第 186–196 页　·　目录 017
 
 实践论、感性认识、理性认识、再实践

@@ -9,11 +9,10 @@ __pycache__/
 .env.*
 /tmp/
 /output/
-/sources/
 /books/
 /local/
 
-# Keep source books and extracted text out of the repository
+# Ignore other books and temporary extraction output
 *.[pP][dD][fF]
 *.epub
 毛泽东选集_第*卷.md
@@ -21,3 +20,13 @@ full_text.txt
 metadata.json
 pdf_pages.json
 grounding.json
+
+# Only the seven verified source files travel with this skill.
+/sources/*
+!/sources/maozedong-xuanji-5-volumes.pdf
+!/sources/maozedong-xuanji-vol-6-unofficial.pdf
+!/sources/maozedong-xuanji-vol-7-unofficial.pdf
+!/sources/毛泽东选集_第一卷.md
+!/sources/毛泽东选集_第二卷.md
+!/sources/毛泽东选集_第三卷.md
+!/sources/毛泽东选集_第四卷.md

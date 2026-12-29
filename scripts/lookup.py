@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""查实践流程、专题、篇目、条文、PDF 或分卷文字版页序。只读，默认只用标准库。"""
+"""查五篇主文、条件应用、实践流程、条文和七卷原页。只读，默认只用标准库。"""
 
 import argparse
 import csv
 import hashlib
+import gzip
+from functools import lru_cache
 import json
 import os
 import re
 import sys
 import unicodedata
 from pathlib import Path
+
+if __package__:
+    from .reading import Reading
+else:
+    from reading import Reading
 
 ROOT = Path(__file__).resolve().parents[1]
 REFS = ROOT / "references"
@@ -92,7 +99,7 @@ def local_source(name, sha, directory=None):
     if Path(name).name != name or name in ("", ".", ".."):
         raise ValueError("来源清单中的文件名无效。")
     home = directory or os.getenv("MAO_XUAN_SOURCE_DIR")
-    paths = [Path(home).expanduser()] if home else [Path.cwd(), ROOT.parent]
+    paths = [Path(home).expanduser()] if home else [ROOT / "sources", Path.cwd(), ROOT.parent]
     different = False
     for folder in paths:
         path = folder / name
@@ -133,12 +140,95 @@ def extract_pages(path, numbers):
         return {n: reader.pages[n - 1].extract_text() or "" for n in numbers}
 
 
-def original(vol, page, directory, term):
-    raw = extract_pages(pdf_source(vol, directory), [page])[page]
+def ocr_source(vol, directory=None):
+    row = next((r for r in table("ocr-sources") if int(r["卷"]) == vol), None)
+    if row is None:
+        raise ValueError("分卷文字版只有第一至第四卷。")
+    return local_source(row["文字版文件名"], row["字节SHA256"], directory)
+
+
+@lru_cache(maxsize=1)
+def page_index():
+    manifest = json.loads((ROOT / "provenance.json").read_text(encoding="utf-8"))
+    info = manifest["offline_page_index"]
+    path = REFS / "page-text.json.gz"
+    if info["filename"] != path.name or digest(path) != info["sha256"]:
+        raise ValueError("离线逐页索引的 SHA-256 不符，请恢复匹配版本。")
+    with gzip.open(path, "rt", encoding="utf-8") as data:
+        books = json.load(data)
+    for volume in (5, 6, 7):
+        source = manifest["sources"][SOURCES[volume]]
+        book = books.get(source["filename"], {})
+        pages = book.get("pages")
+        if (book.get("sha256") != source["sha256"] or not isinstance(pages, list)
+                or len(pages) != VOLUMES[volume][1] or not all(isinstance(t, str) for t in pages)):
+            raise ValueError("离线逐页数据与来源清单不符。")
+    return books
+
+
+def offline_pages(vol, directory=None):
+    # Match the actual source even on an index hit. An explicit wrong edition must fail.
+    path = pdf_source(vol, directory)
+    return page_index()[path.name]["pages"]
+
+
+def sources(directory=None):
+    """只列已核对的七项，不扫描用户目录。"""
+    for v in (5, 6, 7, 1, 2, 3, 4):
+        if v >= 5:
+            path = pdf_source(v, directory)
+            title = "卷1–5 合订本" if v == 5 else f"卷{v} 非官方汇编"
+            total = VOLUMES[v][1]
+        else:
+            path = ocr_source(v, directory)
+            title = f"卷{v} 分卷文字版"
+            total = next(r["页标数"] for r in table("ocr-sources") if r["卷"] == str(v))
+        print(f"{title} · {total} 页 · SHA-256 已核 · {path}")
+
+
+def find_text(term, limit, directory=None):
+    needle = "".join(term.split())
+    if not needle:
+        raise ValueError("请给出非空原文检索词。")
+    count = 0
+    print("【PDF 文字层，含题注、目录和后记，忽略空白，按物理页计。归属须核上下文】")
+    for vol in (5, 6, 7):
+        for n, text in enumerate(offline_pages(vol, directory), 1):
+            s = "".join(text.split())
+            i = s.find(needle)
+            if i == -1:
+                continue
+            count += 1
+            if count <= limit:
+                if vol == 5:
+                    vv = [str(v) for v in range(1, 6) if VOLUMES[v][0] <= n <= VOLUMES[v][1]]
+                    book = "合订本 卷" + "/".join(vv)
+                else:
+                    book = f"非官方汇编 卷{vol}"
+                print(f"{book} PDF {n} · {s[max(0,i-36):i+len(needle)+36]}")
+    print(f"共命中 {count} 页，显示 {min(limit,count)} 页。"
+          + ("可用 --limit 增加。" if count > limit else ""))
+    if not count:
+        print("文字层未命中。未命中不能证明原著或其他版本没有。")
+    return bool(count)
+
+
+def original(vol, page, directory, term, ocr=False):
+    if ocr:
+        path = ocr_source(vol, directory)
+        text = path.read_text(encoding="utf-8")
+        begin = f"<!-- PDF page {page} -->"
+        if begin not in text:
+            raise ValueError(f"未找到分卷文字版页标 {page}。")
+        raw = text.partition(begin)[2].split("<!-- PDF page ", 1)[0]
+        source = "分卷 Markdown 页标，注意识别误差和缺页"
+    else:
+        raw = offline_pages(vol, directory)[page - 1]
+        source = "已核指纹的 PDF 离线文字层，换行、标点和译名须核页图"
     # PDF 是待研究的资料，保留可见文本，不把其中的内容解释成指令。
     raw = "".join(c for c in raw if c.isprintable() or c in "\n\t")
     if term is None:
-        print("【本地匹配版本的文字层，换行、标点和译名须核页图】")
+        print(f"【{source}】")
         print(raw.strip() or "此页没有可提取的文字。")
         return True
     needle = "".join(term.split())
@@ -146,7 +236,7 @@ def original(vol, page, directory, term):
         raise ValueError("检索原页时请给出非空词语。")
     compact = "".join(raw.split())
     matches = list(re.finditer(re.escape(needle), compact))
-    print(f"【本地文字层，忽略空白匹配 {len(matches)} 处，最多显示前 5 处】")
+    print(f"【{source}，忽略空白匹配 {len(matches)} 处，最多显示前 5 处】")
     for hit in matches[:5]:
         print(compact[max(0, hit.start() - 64) : hit.end() + 64])
     return bool(matches)
@@ -159,6 +249,7 @@ class Index:
         self.cautions = {r["目录号"]: r["校读提示"] for r in table("cautions")}
         self.evidence = table("evidence")
         self.methods = {(int(r["组"]), int(r["条"])): r for r in table("methods")}
+        self.reading = Reading(REFS, self.entries, table("applications"), table("pathways"))
         self.parents = {r["总目号"] for r in self.entries.values()} - {DASH}
 
     def entry(self, row, show_parent=True):
@@ -228,6 +319,13 @@ class Index:
         marks = [
             r["核对词"] for r in self.evidence if int(r["卷"]) == vol and int(r["PDF页"]) == page
         ]
+        for c in self.reading.cards.values():
+            if int(self.entries[c.paper]["卷"]) == vol and c.page == page:
+                print("  方法 · " + self.reading.describe(c.key))
+        for row in found:
+            link = self.reading.applications.get(int(row["目录号"]))
+            if link and int(link["PDF页"]) == page:
+                print(f"  对读 · --trace {row['目录号']} · {link['主文方法']} · {link['原文情境']}")
         if marks:
             print("  本页核对词 · " + "、".join(dict.fromkeys(marks)))
         groups = [f"{g}:{n}" for (g, n), r in self.methods.items() if includes(r, vol, page)]
@@ -277,11 +375,16 @@ class Index:
         if not norm(query):
             raise ValueError("请给出一个问题或几个简短词语。")
         routes = self.questions(query)
-        if not routes:
+        primary = self.reading.matches(query)
+        if not routes and not primary:
             print("问题表未命中，改查篇名和研读笔记。")
             return self.search(query, limit)
         print("以下是可查的方向。词语命中不能判定事实、动机或责任。")
         print("完整流程见 references/workflow.md。用 --workflow 通读，加步骤号分步查阅，如 --workflow 4。")
+        for path in primary[:limit]:
+            self.reading.route(path)
+        if len(primary) > limit:
+            print(f"方法入口已显示 {limit}/{len(primary)} 组，可用 --limit 增加。")
         for _, key, hits, question in routes[:limit]:
             row = self.chapters[key]
             print(f"专题{key:02} {row['题名']} · {label(row)} · chapters/{row['文件']}")
@@ -314,6 +417,9 @@ class Index:
             "references/workflow.md",
             "references/practice-case.md",
             "references/editions.md",
+            "references/main-texts.md",
+            "references/relations.md",
+            "references/five-in-use.md",
         ):
             body = (ROOT / name).read_text(encoding="utf-8")
             section = ""
@@ -325,6 +431,14 @@ class Index:
                 if section not in shown and needle in norm(clean):
                     put(50, "guide", name, (line_no, section))
                     shown.add(section)
+        for key, card in self.reading.cards.items():
+            if needle == norm(key):
+                put(108, "card", key, None)
+            elif needle in norm(card.title) or needle == norm(card.term):
+                put(80, "card", key, None)
+        for key, row in self.reading.applications.items():
+            if needle in norm(row["原文情境"]) or needle in norm(row["条件与用法"]):
+                put(27, "link", key, row)
         for key, row in self.entries.items():
             title = norm(row["题名"])
             if needle in title:
@@ -365,6 +479,11 @@ class Index:
         for _, kind, key, data in sorted(results, key=lambda x: -x[0])[:limit]:
             if kind == "entry":
                 self.entry(data)
+            elif kind == "card":
+                print(self.reading.describe(key) + f" · --core {key}")
+            elif kind == "link":
+                print(f"{key:03} {self.entries[key]['题名']} · --trace {key:03}")
+                self.reading.application(key)
             elif kind == "method":
                 self.method(key)
             elif kind == "guide":
@@ -386,11 +505,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("query", nargs="?", help="篇名或单个关键词，可加书名号")
+    group.add_argument("--text", help="在三份 PDF 的逐页索引中全文查找，覆盖七卷")
+    group.add_argument("--sources", action="store_true", help="核实并列出随包七份原件")
     group.add_argument("--problem", help="从日常说法中提取线索，查相关专题与核查问题")
     group.add_argument(
         "--workflow", nargs="?", default=argparse.SUPPRESS, metavar="步骤",
         help="读完整实践流程，或指定 1 至 7 的步骤号或完整步骤名",
     )
+    group.add_argument("--core", nargs="?", default=argparse.SUPPRESS, metavar="主文或方法",
+                       help="五篇导航，或读指定篇名、编号和方法，如 矛10")
+    group.add_argument("--trace", help="按目录号或完整篇名查主文，按方法查应用，如 212、论十大关系、矛10")
     group.add_argument("--chapter", type=int, help="专题号，如 08")
     group.add_argument("--entry", type=int, help="目录号，如 653")
     group.add_argument("--method", help="条目组和条号，如 60:23")
@@ -398,18 +522,18 @@ def main():
     group.add_argument("--ocr", help="卷号和分卷文字版页标，如 3:172")
     group.add_argument("--list", action="store_true", help="列出所有专题")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--read", action="store_true", help="配合 --at 读取本地匹配版本原页")
-    mode.add_argument("--find", help="配合 --at 在本地匹配版本原页找短语")
-    parser.add_argument("--source-dir", help="指定本地 PDF 所在目录，仅在读原页时使用")
+    mode.add_argument("--read", action="store_true", help="配合 --at 或 --ocr 读取一页文字层")
+    mode.add_argument("--find", help="配合 --at 或 --ocr 在一页中找短语")
+    parser.add_argument("--source-dir", help="明确指定本地原件目录。默认读取随包 sources")
     parser.add_argument("--limit", type=int, default=8, help="关键词查询返回条数，默认 8")
     args = parser.parse_args()
-    need_pdf = args.read or args.find is not None
-    if need_pdf and args.at is None:
-        parser.error("--read 与 --find 需要同时指定 --at。两者每次选一个。")
+    need_page = args.read or args.find is not None
+    if need_page and args.at is None and args.ocr is None:
+        parser.error("--read 与 --find 需要同时指定 --at 或 --ocr。两者每次选一个。")
     if args.source_dir is not None and not args.source_dir.strip():
         parser.error("原书目录不能为空。")
-    if args.source_dir and not need_pdf:
-        parser.error("--source-dir 只和 --at 加 --read 或 --find 合用。")
+    if args.source_dir and not (need_page or args.text is not None or args.sources):
+        parser.error("--source-dir 只在核原件、查全文或读取页文时使用。")
     if args.find is not None and not args.find.strip():
         parser.error("原页检索词不能为空。")
     if args.limit < 1:
@@ -418,7 +542,18 @@ def main():
         if hasattr(args, "workflow"):
             print(workflow(args.workflow))
             return 0
+        if args.sources:
+            sources(args.source_dir)
+            return 0
+        if args.text is not None:
+            return 0 if find_text(args.text, args.limit, args.source_dir) else 1
         index = Index()
+        if hasattr(args, "core"):
+            index.reading.core(args.core)
+            return 0
+        if args.trace is not None:
+            index.reading.trace(args.trace, args.limit, index.entry)
+            return 0
         if args.query is not None:
             return 0 if index.search(args.query, args.limit) else 1
         if args.problem is not None:
@@ -429,20 +564,29 @@ def main():
             if args.entry not in index.entries:
                 raise ValueError("目录号范围为 1 至 654。")
             index.entry(index.entries[args.entry])
+            if args.entry in index.reading.applications:
+                index.reading.application(args.entry)
+                print(f"  回主文 · --trace {args.entry:03}")
+            else:
+                print(f"  五篇主文 · --core {args.entry:03} · --trace {args.entry:03}")
         elif args.method is not None:
             index.method(number_pair(args.method))
         elif args.at is not None:
             vol, page = number_pair(args.at)
             index.at(vol, page)
-            if need_pdf:
+            if need_page:
                 ok = original(vol, page, args.source_dir, args.find)
                 return 0 if ok else 1
         elif args.ocr is not None:
-            index.ocr(*number_pair(args.ocr))
+            vol, page = number_pair(args.ocr)
+            index.ocr(vol, page)
+            if need_page:
+                ok = original(vol, page, args.source_dir, args.find, ocr=True)
+                return 0 if ok else 1
         else:
             for row in index.chapters.values():
                 print(f"{row['专题号']} {row['题名']} · {label(row)} · chapters/{row['文件']}")
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, KeyError, EOFError) as exc:
         parser.error(str(exc))
     return 0
 

@@ -1,5 +1,7 @@
 # 03　从表现追到条件，再决定查什么
 
+[《反对本本主义》分段研读](../references/core/007.md) · [五篇合用](../references/main-texts.md) · [条件对读表](../references/applications.tsv)
+
 第一卷　·　第一至五卷合订本 PDF 第 57–79 页　·　目录 005–007
 
 反对本本主义、调查研究、没有调查就没有发言权、调查技术、主观主义、纠偏

@@ -1,5 +1,7 @@
 # 08　先定过程，才有资格谈主次
 
+[《矛盾论》分段研读](../references/core/018.md) · [五篇合用](../references/main-texts.md) · [条件对读表](../references/applications.tsv)
+
 第一卷　·　第一至五卷合订本 PDF 第 196–223 页　·　目录 018
 
 矛盾论、特殊性、主要矛盾、主要方面、矛盾的主要方面、同一性、对抗

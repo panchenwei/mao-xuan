@@ -1,5 +1,7 @@
 # 11　怎样证明一件事需要时间，又怎样利用时间
 
+[《论持久战》分段研读](../references/core/027.md) · [五篇合用](../references/main-texts.md) · [条件对读表](../references/applications.tsv)
+
 第二卷　·　第一至五卷合订本 PDF 第 285–333 页　·　目录 027
 
 论持久战、强弱转化、阶段、主动性

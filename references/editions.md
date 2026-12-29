@@ -4,11 +4,15 @@
 
 | 材料 | 文件物理页 | 专题 | 目录项 |
 |---|---|---|---|
-| 一至五卷合订本 `maozedong-xuanji-5-volumes.pdf` | 1–1258 | 01–41 | 001–231 |
-| 第六卷 `maozedong-xuanji-vol-6-unofficial.pdf` | 1–525 | 42–53 | 232–421 |
-| 第七卷 `maozedong-xuanji-vol-7-unofficial.pdf` | 1–481 | 54–64 | 422–654 |
+| 一至五卷合订本 [maozedong-xuanji-5-volumes.pdf](../sources/maozedong-xuanji-5-volumes.pdf) | 1–1258 | 01–41 | 001–231 |
+| 第六卷 [maozedong-xuanji-vol-6-unofficial.pdf](../sources/maozedong-xuanji-vol-6-unofficial.pdf) | 1–525 | 42–53 | 232–421 |
+| 第七卷 [maozedong-xuanji-vol-7-unofficial.pdf](../sources/maozedong-xuanji-vol-7-unofficial.pdf) | 1–481 | 54–64 | 422–654 |
 
 文件指纹见 [PDF 清单](../provenance.json) 和[分卷文字版清单](ocr-sources.tsv)。指纹只确认字节相同，不能鉴定史料真伪。第六、七卷都是润之赤旗编的**非官方汇编**。应明确写出版本，不把编者拟题、史料选择或政治评价归给谈话人。卷六第8页与第521至524页、卷七第8至9页与第476至480页交代了汇编、改题、合并与注释等情况。卷五第961至962页为编委会的出版说明。
+
+另有分卷文字版 [第一卷](../sources/毛泽东选集_第一卷.md) · [第二卷](../sources/毛泽东选集_第二卷.md) · [第三卷](../sources/毛泽东选集_第三卷.md) · [第四卷](../sources/毛泽东选集_第四卷.md)。这些是另供校读的文字材料。第五至七卷可直接在相应 PDF 或离线页索引中查读。
+
+下载整个仓库后，以上七份文件都在 `sources/`。用 `python3 scripts/lookup.py --sources` 核对。离线页索引 `references/page-text.json.gz` 来自三份 PDF 的文字层，按文件和物理页定位，保留空页。文字层和页面印刷可能不一致。逐字判读应以原文件的相应页图为准。
 
 ## 查页
 

@@ -26,5 +26,13 @@
       "format": "pdf",
       "extraction_method": "pypdf"
     }
-  ]
+  ],
+  "offline_page_index": {
+    "filename": "page-text.json.gz",
+    "sha256": "678b899a3e601b1bdc843d7f76ca067008875c376e5b7f2ac73cbc6c7d10a93f"
+  },
+  "updated_on": "2026-12-29",
+  "source_directory": "sources",
+  "supplementary_manifest": "references/ocr-sources.tsv",
+  "total_bundled_files": 7
 }

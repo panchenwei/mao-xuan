@@ -1,4 +1,4 @@
 interface:
   display_name: "毛选研读与实践"
-  short_description: "研读毛选，调查分析具体问题，形成判断、选择行动并据结果修正"
-  default_prompt: "请用 $mao-xuan 走完整流程，说明怎么分析、怎么认识、做什么、怎么做，以及怎样检验和修正。"
+  short_description: "从五篇主文对读七卷原著，分析具体问题，选择行动并据结果修正"
+  default_prompt: "请用 $mao-xuan 结合五篇主文和相应原例走完整流程，说明怎么分析、怎么认识、做什么、怎么做，以及怎样检验和修正。"

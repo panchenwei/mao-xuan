@@ -1,5 +1,9 @@
 # 专题与篇目
 
+[五篇主文](main-texts.md)　·　[三种关系](relations.md)　·　[649 项对读](applications.tsv)　·　[随包七卷原件](editions.md)
+
+按目录号查 `--trace 212`，按方法反查 `--trace 矛10`。题名、原段、应用条件可来回核对。
+
 题名是研读问题。目录号对应[篇目表](catalog.tsv)，同一专题内的目录号与末尾的逐篇札记互相对应。页码按 PDF 物理页序。相邻条目可能共页，取用一句话前仍要读上下文。
 
 [方法](../patterns.md)　·　[术语](../glossary.md)　·　[案例](cases.md)　·　[校读提示](cautions.tsv)　·　[版本与页码](editions.md)

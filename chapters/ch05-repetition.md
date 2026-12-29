@@ -1,5 +1,7 @@
 # 05　反复局面中，哪些东西没有回到原点
 
+[《中国革命战争的战略问题》分段研读](../references/core/013.md) · [五篇合用](../references/main-texts.md) · [条件对读表](../references/applications.tsv)
+
 第一卷　·　第一至五卷合订本 PDF 第 93–161 页　·　目录 012–013
 
 全局、阶段、第一步、可逆性
